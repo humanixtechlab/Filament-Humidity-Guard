@@ -10,6 +10,7 @@ Two-colour PLA case designed in Fusion 360 for the ESP32-C3 SuperMini, TP4056 US
 | 2 | `TopStrip_Black.stl`, `BottomStrip_Black.stl`, `BoltInlay_Black.stl`, `ProgInlay_Slash_Black.stl`, `ProgInlay_ChevronLeft_v2.stl`, `ProgInlay_ChevronRight_v2.stl` | Black PLA |
 | 3 | `FrontPlate_FINAL_Text1mm_Posts48.stl` | Black PLA, white text |
 | any | `Shell_White.3mf` | Bambu Studio project (shell plate) |
+| CAD | `FilamentHumidityGuard_Case_v4.step` | Editable CAD of the whole v4 case, for remixing and your own contests |
 
 **Front panel:** print face up with tree supports under the panel only. Start with black, then change to white at 24.44 mm so only the 1 mm raised text and logo print white (one filament change).
 
@@ -18,4 +19,4 @@ Two-colour PLA case designed in Fusion 360 for the ESP32-C3 SuperMini, TP4056 US
 Settings used: 0.08 mm layers, 3 walls, 20 bottom layers, PLA+, no ironing, no brim.
 
 ## `v3/`
-The earlier design, with STEP for remixing. The v4 CAD (Fusion) file is not published yet.
+The earlier design, with its own STEP file.
