@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Filament Humidity Guard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a maker's product console - calm, exact, Power BI density with a workshop accent.
+   IDEA: the instrument panel of a filament dryer: dials, a status matrix, one live trace.
+   PICTURE: the 24 h humidity trace with the filament's safe band, live cursor and crosshair.
+   COLOUR and TYPE: Humanix graphite + safety orange, humidity blue, dew teal; Barlow Semi Condensed figures, Inter text.
+   SENSOR: DHT22 only (temperature + humidity); dew point and absolute humidity are calculated.
+   LAYOUT: slicer bar, finding as title, KPI strip, main chart + gauge/matrix, then spools, condensation, alerts, dryer, battery. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef0f3,#0f1013);--pane:light-dark(#ffffff,#1a1c21);--pane2:light-dark(#f6f7f9,#22252b);
+--ink:light-dark(#16181c,#eceef2);--mute:light-dark(#5d636e,#959aa5);--line:light-dark(#dde1e6,#2c3038);
+--or:#ff7a1a;--hum:light-dark(#1f7ae0,#4aa3ff);--tmp:light-dark(#d9480f,#ff9447);--dew:light-dark(#0f9f84,#2fd4b0);
+--ok:light-dark(#1f9d55,#3ddc84);--warn:light-dark(#c77d00,#ffc23d);--bad:light-dark(#d6336c,#ff5d8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.num,h1,.kv{font-family:"Barlow Semi Condensed",Inter,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px max(2vw,14px);
+ background:#15161a;color:#eceef2;border-bottom:3px solid var(--or)}
+.brand{display:flex;gap:10px;align-items:center;font-weight:600}
+.brand b{background:var(--or);color:#111;border-radius:6px;padding:2px 8px;font-family:"Barlow Semi Condensed";font-size:18px}
+.sl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sl span{font-size:13px;color:#9aa0aa;margin-right:2px}
+.chip{min-height:36px;padding:6px 12px;border-radius:8px;border:1px solid #343842;background:#1f2127;color:#dfe2e7;font:500 14px Inter;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#121212}
+.chip:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+.live{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:13px;color:#c9cdd4}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px transparent}}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}}
+main{max-width:1440px;margin:0 auto;padding:14px max(2vw,14px) 40px;display:grid;gap:12px}
+h1{margin:4px 0 0;font-size:clamp(24px,3vw,36px);line-height:1.08;text-wrap:balance;font-weight:700}
+.sub{color:var(--mute);margin:0}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.card{background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h3{margin:0 0 4px;font:600 13px Inter;color:var(--mute)}
+.kv{font-size:clamp(26px,2.6vw,34px);font-weight:600;line-height:1.05;white-space:nowrap}
+.kv small{font-size:15px;color:var(--mute);margin-left:2px}
+.dl{font-size:13px;white-space:nowrap}.up{color:var(--bad)}.dn{color:var(--ok)}.fl{color:var(--mute)}
+.spark{height:34px;margin-top:6px}.spark svg{width:100%;height:100%}
+.row{display:grid;gap:12px}
+.r1{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
+.r2{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fig{position:relative;min-height:330px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.s{min-height:170px}
+.tip{position:absolute;pointer-events:none;background:#121317;color:#eee;border:1px solid #333;border-radius:8px;padding:6px 9px;font-size:13px;white-space:nowrap;display:none;z-index:2}
+.hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.leg{display:flex;gap:12px;font-size:13px;color:var(--mute);flex-wrap:wrap}.leg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.mx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.mx div{border-radius:10px;padding:8px 10px;background:var(--pane2);border-left:4px solid var(--ok)}
+.mx div.w{border-color:var(--warn)}.mx div.b{border-color:var(--bad)}
+.mx strong{display:block;font-size:14px}.mx span{font-size:13px;color:var(--mute)}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;margin:9px 0;font-size:14px}
+.trk{height:12px;border-radius:6px;background:var(--pane2);overflow:hidden}.trk i{display:block;height:100%;border-radius:6px;transition:width .6s}
+.bar b{text-align:right;font-family:"Barlow Semi Condensed";font-size:17px}
+.al{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:7px;max-height:250px;overflow:auto}
+.al li{background:var(--pane2);border-radius:8px;padding:7px 10px;font-size:14px;border-left:4px solid var(--warn)}
+.al li.b{border-color:var(--bad)}.al li.o{border-color:var(--ok)}.al time{display:block;font-size:12px;color:var(--mute)}
+.big{font-family:"Barlow Semi Condensed";font-size:24px;font-weight:600}
+.note{font-size:13px;color:var(--mute)}
+details{background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px}
+label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+input,select{font:16px Inter;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--pane2);color:var(--ink);min-height:44px}
+.btn{min-height:44px;border:0;border-radius:8px;background:var(--or);color:#111;font:600 15px Inter;cursor:pointer;padding:0 16px}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.r2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:760px){.r1,.r2{grid-template-columns:minmax(0,1fr)}.live{margin-left:0}}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{min-height:260px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>HUMANIX</b> Filament Humidity Guard</div>
+  <div class="sl" id="devs"><span>Device</span></div>
+  <div class="sl" id="rng"><span>Range</span></div>
+  <div class="sl" id="fils"><span>Filament</span></div>
+  <div class="live"><span class="dot" id="dot"></span><span id="nx">Next reading in –</span></div>
+</header>
+<main>
+  <section>
+    <h1 id="title">Loading readings…</h1>
+    <p class="sub" id="subt"></p>
+  </section>
+  <section class="kpis" id="kpis"></section>
+  <section class="row r1">
+    <div class="card">
+      <div class="hd"><h3 id="mct">Humidity and temperature</h3>
+        <div class="leg"><span><i style="background:var(--hum)"></i>Humidity %</span><span><i style="background:var(--tmp)"></i>Temperature °C</span><span><i style="background:var(--dew)"></i>Dew point °C</span><span><i style="background:var(--or);height:8px;opacity:.35"></i>Safe zone</span></div></div>
+      <div class="fig" id="main"><svg></svg><div class="tip"></div></div>
+    </div>
+    <div class="card">
+      <h3>Now vs. filament limit</h3>
+      <div class="fig s" id="gauge"><svg></svg></div>
+      <div class="mx" id="mx"></div>
+      <p class="note">Limits are guidelines; check your filament maker's advice.</p>
+    </div>
+  </section>
+  <section class="row r2">
+    <div class="card"><h3>Spool wetness score</h3><p class="note" style="margin:0">Humid-air exposure since the spool was opened.</p><div id="spools"></div></div>
+    <div class="card"><div class="hd"><h3>Condensation margin</h3><span class="big" id="cm"></span></div>
+      <p class="note" style="margin:0">Air temperature minus dew point. Under 3 °C, water can condense on cold spools.</p>
+      <div class="fig s" id="cond"><svg></svg><div class="tip"></div></div></div>
+    <div class="card"><h3>Alerts</h3><ul class="al" id="alerts"></ul></div>
+  </section>
+  <section class="row r2">
+    <div class="card" style="grid-column:span 2"><div class="hd"><h3 id="dryt">Dryer cycle</h3><span class="big" id="dryv"></span></div>
+      <div class="fig s" id="dryer"><svg></svg><div class="tip"></div></div>
+      <p class="note" id="dryn"></p></div>
+    <div class="card"><h3>Battery forecast</h3><div class="big" id="bat"></div><div class="fig s" id="batc"><svg></svg><div class="tip"></div></div></div>
+  </section>
+  <details id="cfg">
+    <summary>Data source</summary>
+    <p class="note" id="srcnote">Showing sample data (sped up to one reading every 5 seconds). When this page runs from your Google Apps Script link it shows your Google Sheet data.</p>
+    <p class="note">Stored in your Google Sheet, tab "Readings": one row per reading (time, device, temperature, humidity, battery). Sensor: DHT22.</p>
+  </details>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FIL={PLA:{lim:50,k:8000},PETG:{lim:40,k:4000},TPU:{lim:35,k:2500},Nylon:{lim:25,k:1000}};
+const DEVS=['Room','Dry box','Dryer'];const RNG={'6 h':72,'24 h':288,'7 d':2016};
+const STEP=3e5;let st={dev:'Room',rng:'24 h',fil:'PETG',spd:5,src:'demo'};
+try{Object.assign(st,JSON.parse(localStorage.getItem('fhg')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('fhg',JSON.stringify(st))}catch(e){}};
+// ---------- physics
+const dew=(t,rh)=>{const a=17.62,b=243.12,g=Math.log(Math.max(rh,1)/100)+a*t/(b+t);return b*g/(a-g)};
+const absH=(t,rh)=>6.112*Math.exp(17.67*t/(t+243.5))*rh*2.1674/(273.15+t);
+// ---------- sample data (seeded)
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const D={};const now0=Math.floor(Date.now()/STEP)*STEP;
+function gen(dev,i,t){const h=new Date(t).getHours()+new Date(t).getMinutes()/60,day=Math.sin((h-15)/24*2*Math.PI);
+  const tmp=27.5+3.2*day+(rnd()-.5)*.3;let rh=66-9*day+5*Math.sin(i/400)+(rnd()-.5)*1.2;
+  let T=tmp;if(dev==='Dry box'){rh=16+i*.0035+(rnd()-.5)*.4;T=tmp-.4}
+  if(dev==='Dryer'){const c=i-1900;if(c>0){T=Math.min(50,tmp+c*.9)+(rnd()-.5)*.3;rh=11+(55-11)*Math.exp(-c/22)+(rnd()-.5)*.5}else{rh=rh-8;T=tmp}}
+  return{t,T:+T.toFixed(2),rh:+Math.min(99,Math.max(3,rh)).toFixed(2),b:+(100-i*.0068).toFixed(1)}}
+function demo(){seed=7;DEVS.forEach(d=>{D[d]=[];for(let i=0;i<2016;i++)D[d].push(gen(d,i,now0-(2015-i)*STEP))})}
+const LIVE=typeof google!=='undefined'&&google.script&&google.script.run;
+if(!LIVE)demo();let tick=2016;
+// ---------- KPI cards
+const KP=[['Humidity','rh','%','--hum',1],['Temperature','T','°C','--tmp',1],['Dew point','dp','°C','--dew',1],['Absolute humidity','ah','g/m³','--dew',1],['Condensation margin','cmg','°C','--dew',1],['Battery','b','%','--ok',0]];
+const val=(r,k)=>k==='dp'?dew(r.T,r.rh):k==='ah'?absH(r.T,r.rh):k==='cmg'?r.T-dew(r.T,r.rh):r[k];
+$('#kpis').innerHTML=KP.map(([n,k])=>`<div class="card"><h3>${n}</h3><div class="kv num" id="k_${k}">–</div><div class="dl" id="d_${k}"></div><div class="spark" id="s_${k}"><svg></svg></div></div>`).join('');
+// ---------- slicers
+function chips(id,arr,key){$(id).insertAdjacentHTML('beforeend',arr.map(v=>`<button class="chip" data-k="${key}" data-v="${esc(v)}">${esc(v)}</button>`).join(''))}
+function devChips(){document.querySelectorAll('#devs .chip').forEach(c=>c.remove());chips('#devs',Object.keys(D).length?Object.keys(D):DEVS,'dev')}
+devChips();chips('#rng',Object.keys(RNG),'rng');chips('#fils',Object.keys(FIL),'fil');
+document.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;st[c.dataset.k]=c.dataset.v;save();render()});
+// ---------- chart helpers
+const shown={};
+function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0||1)*(r1-r0)}
+function line(svg,data,series,o={}){const box=svg.parentNode,draw=()=>{const W=box.clientWidth,H=box.clientHeight,sm=W<520;
+  const L=o.spark?2:(sm?44:50),R=o.spark?2:(o.y2?(sm?34:44):12),T=o.spark?3:10,B=o.spark?3:(sm?22:26);
+  const x=scale(data[0].t,data[data.length-1].t,L,W-R);let g='';
+  const axes=[0,1].map(ax=>{const ss=series.filter(s=>(s.ax||0)===ax);if(!ss.length)return null;let lo=Infinity,hi=-Infinity;
+    ss.forEach(s=>data.forEach(r=>{const v=s.f(r);lo=Math.min(lo,v);hi=Math.max(hi,v)}));if(o.band&&ax===0){lo=Math.min(lo,0);hi=Math.max(hi,o.band+5)}
+    const pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;if(o.band&&ax===0)lo=0;return{lo,hi,y:scale(lo,hi,H-B,T)}});
+  if(!o.spark){const a=axes[0];for(let i=0;i<=4;i++){const v=a.lo+(a.hi-a.lo)*i/4,yy=a.y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-6}" y="${yy+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v.toFixed(a.hi-a.lo<10?1:0)}</text>`;
+      if(axes[1]){const b=axes[1],v2=b.lo+(b.hi-b.lo)*i/4;g+=`<text x="${W-R+6}" y="${yy+4}" font-size="11" fill="var(--mute)">${v2.toFixed(0)}</text>`}}
+    const span=data[data.length-1].t-data[0].t,n=sm?3:6;for(let i=0;i<=n;i++){const t=data[0].t+span*i/n,d=new Date(t);
+      const lab=span>864e5*2?d.toLocaleDateString([], {weekday:'short'}):d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      g+=`<text x="${x(t)}" y="${H-6}" text-anchor="${i===0?'start':i===n?'end':'middle'}" font-size="11" fill="var(--mute)">${lab}</text>`}}
+  if(o.band){const a=axes[0];g+=`<rect x="${L}" width="${W-R-L}" y="${a.y(o.band)}" height="${a.y(a.lo)-a.y(o.band)}" fill="var(--or)" opacity=".10"/><line x1="${L}" x2="${W-R}" y1="${a.y(o.band)}" y2="${a.y(o.band)}" stroke="var(--or)" stroke-dasharray="5 4"/>`;
+    if(!o.spark)g+=`<text x="${W-R-4}" y="${a.y(o.band)-5}" text-anchor="end" font-size="11" fill="var(--or)">${esc(st.fil)} limit ${o.band}%</text>`}
+  const step=Math.max(1,Math.floor(data.length/(W*1.2)));
+  series.forEach(s=>{const a=axes[s.ax||0];let p='';for(let i=0;i<data.length;i+=step)p+=(p?'L':'M')+x(data[i].t).toFixed(1)+' '+a.y(s.f(data[i])).toFixed(1);
+    const l=data[data.length-1];p+='L'+x(l.t).toFixed(1)+' '+a.y(s.f(l)).toFixed(1);
+    if(s.area)g+=`<path d="${p}L${x(l.t)} ${H-B}L${L} ${H-B}Z" fill="var(${s.c})" opacity=".12"/>`;
+    g+=`<path d="${p}" fill="none" stroke="var(${s.c})" stroke-width="${o.spark?1.6:2}" stroke-linejoin="round"/>`;
+    if(!o.spark)g+=`<circle cx="${x(l.t)}" cy="${a.y(s.f(l))}" r="4" fill="var(${s.c})"/>`});
+  g+=`<line id="xh" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="3 3" opacity="0"/>`;
+  svg.innerHTML=g;
+  if(!o.spark){const tip=box.querySelector('.tip');svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),px=e.clientX-r.left,t=data[0].t+(px-L)/(W-R-L)*(data[data.length-1].t-data[0].t);
+      let i=Math.round((t-data[0].t)/STEP);i=Math.max(0,Math.min(data.length-1,i));const d=data[i],xh=svg.querySelector('#xh');xh.setAttribute('x1',x(d.t));xh.setAttribute('x2',x(d.t));xh.setAttribute('opacity',1);
+      tip.style.display='block';tip.innerHTML=`<b>${new Date(d.t).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</b><br>`+series.map(s=>`${esc(s.n)}: ${s.f(d).toFixed(1)} ${esc(s.u)}`).join('<br>');
+      tip.style.left=Math.min(px+12,W-tip.offsetWidth-4)+'px';tip.style.top='8px'};
+    svg.onpointerleave=()=>{tip.style.display='none';const xh=svg.querySelector('#xh');if(xh)xh.setAttribute('opacity',0)}}};
+  draw();if(!shown[box.id]){shown[box.id]=new ResizeObserver(()=>box._d&&box._d());shown[box.id].observe(box)}box._d=draw}
+function gauge(rh,lim){const box=$('#gauge'),svg=box.querySelector('svg'),draw=()=>{const W=box.clientWidth,H=box.clientHeight,cx=W/2,cy=H-18,r=Math.min(W/2-14,H-30);
+  const arc=(a0,a1,c,w)=>{const p=a=>[cx+r*Math.cos(Math.PI*(1-a)),cy-r*Math.sin(Math.PI*(1-a))],[x0,y0]=p(a0),[x1,y1]=p(a1);return`<path d="M${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`};
+  const f=Math.min(1,rh/100),c=rh>lim+10?'var(--bad)':rh>lim?'var(--warn)':'var(--ok)';
+  svg.innerHTML=arc(0,1,'var(--pane2)',16)+arc(0,lim/100,'var(--ok)',4)+arc(0,Math.max(.005,f),c,16)+
+   `<text x="${cx}" y="${cy-14}" text-anchor="middle" font-family="Barlow Semi Condensed" font-size="${Math.max(30,r*.42)}" font-weight="600" fill="var(--ink)">${rh.toFixed(1)}%</text>`+
+   `<text x="${cx}" y="${cy+8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(st.fil)} limit ${lim}%</text>`};
+  draw();if(!box._ro){box._ro=new ResizeObserver(()=>box._d());box._ro.observe(box)}box._d=draw}
+// ---------- analytics
+function wet(type,dev,days){const a=D[dev]||[];if(a.length<2)return 0;const n=Math.min(a.length,Math.round(days*288)),lim=FIL[type].lim;let s=0;for(let i=a.length-n;i<a.length;i++)s+=Math.max(0,a[i].rh-lim)*STEP/36e5;
+  if(days*288>a.length)s*=days*288/a.length;return 100*(1-Math.exp(-s/FIL[type].k))}
+// Your OPENED spools: [name, type, device where it is kept, date opened]. Sealed spools are not listed.
+const SPOOLS=[['SUNLU PLA+ white','PLA','Room','2026-12-01'],['SUNLU PLA+ 2.0 black','PLA','Room','2026-12-01']];
+const SP=SPOOLS.map(([n,t,d,o])=>[n,t,d,Math.max(1,Math.round((Date.now()-new Date(o).getTime())/864e5))]);
+function trend(a,k,hrs){const n=Math.round(hrs*12),x=a.slice(-n);return x[x.length-1][k]-x[0][k]}
+let alerts=[];
+function addAlert(cls,msg,t){if(alerts.some(a=>a.msg===msg))return;alerts.unshift({cls,msg,t});alerts=alerts.slice(0,12)}
+// ---------- render
+function anim(el,to,dec){const from=parseFloat(el.dataset.v||to),t0=performance.now(),u=el.dataset.u||'';const f=n=>{const p=Math.min(1,(n-t0)/600),v=from+(to-from)*(1-(1-p)**3);el.innerHTML=v.toFixed(dec)+`<small>${u}</small>`;if(p<1)requestAnimationFrame(f)};el.dataset.v=to;
+  matchMedia('(prefers-reduced-motion: reduce)').matches?el.innerHTML=to.toFixed(dec)+`<small>${u}</small>`:requestAnimationFrame(f)}
+function render(){document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',st[c.dataset.k]===c.dataset.v));
+  if(!D[st.dev]){st.dev=Object.keys(D)[0];document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',st[c.dataset.k]===c.dataset.v))}
+  const all=D[st.dev];if(!all||all.length<1){$('#title').textContent='Waiting for readings from your device…';return}const data=all.slice(-RNG[st.rng]),last=all[all.length-1],hr=all[all.length-13]||all[0],lim=FIL[st.fil].lim;
+  const noB=!all.some(r=>r.b>0);KP.forEach(([n,k,u,c,dec])=>{const el=$('#k_'+k);el.dataset.u=u;if(k==='b'&&noB){el.innerHTML='USB';el.dataset.v=0}else anim(el,val(last,k),k==='b'?0:1);const d=val(last,k)-val(hr,k),dl=$('#d_'+k);
+    dl.className='dl '+(Math.abs(d)<.05?'fl':(k==='rh'||k==='ah')?(d>0?'up':'dn'):'fl');dl.textContent=(d>=0?'▲ ':'▼ ')+Math.abs(d).toFixed(1)+' '+u+' vs 1 h ago';
+    line($('#s_'+k+' svg'),all.slice(-288),[{f:r=>val(r,k),c}],{spark:1})});
+  line($('#main svg'),data,[{n:'Humidity',u:'%',f:r=>r.rh,c:'--hum',area:1},{n:'Temperature',u:'°C',f:r=>r.T,c:'--tmp',ax:1},{n:'Dew point',u:'°C',f:r=>dew(r.T,r.rh),c:'--dew',ax:1}],{band:lim,y2:1});
+  $('#mct').textContent=`${st.dev}: humidity and temperature, last ${st.rng}`;
+  gauge(last.rh,lim);
+  $('#mx').innerHTML=Object.entries(FIL).map(([f,o])=>{const s=last.rh>o.lim+10?'b':last.rh>o.lim?'w':'';return`<div class="${s}"><strong>${f}</strong><span>${s==='b'?'Dry before printing':s==='w'?'Dry soon':'OK to print'}</span></div>`}).join('');
+  $('#spools').innerHTML=SP.map(([n,t,d,days])=>{const w=wet(t,d,days),c=w>70?'var(--bad)':w>40?'var(--warn)':'var(--ok)';return`<div class="bar"><span>${esc(n)}<br><small class="note">${esc(t)} · ${esc(d)} · ${days}&nbsp;d</small></span><div class="trk"><i style="width:${w.toFixed(0)}%;background:${c}"></i></div><b>${w.toFixed(0)}%</b></div>`}).join('');
+  line($('#cond svg'),all.slice(-288),[{n:'Margin',u:'°C',f:r=>r.T-dew(r.T,r.rh),c:'--dew',area:1}]);
+  const hasB=all.some(r=>r.b>0);
+  $('#batc').closest('.card').style.display=hasB?'':'none';
+  if(!hasB)$('#d_b').textContent='No battery reading'
+  const rh3=trend(all,'rh',3);
+  const cm=last.T-dew(last.T,last.rh);$('#cm').textContent=cm.toFixed(1)+' °C';$('#cm').style.color=cm<3?'var(--bad)':cm<6?'var(--warn)':'var(--ok)';
+  $('#dryer').closest('.card').style.display=D['Dryer']?'':'none';const dd=D['Dryer']||all,dw=dd.slice(-150);line($('#dryer svg'),dw,[{n:'Humidity',u:'%',f:r=>r.rh,c:'--hum',area:1},{n:'Temperature',u:'°C',f:r=>r.T,c:'--tmp',ax:1}],{y2:1});
+  const slope=(dd[dd.length-1].rh-dd[Math.max(0,dd.length-13)].rh);const done=Math.abs(slope)<.6&&dd[dd.length-1].T>40;
+  $('#dryv').textContent=done?'Drying complete':'Drying…';$('#dryv').style.color=done?'var(--ok)':'var(--warn)';
+  $('#dryn').textContent=`Humidity changed ${slope.toFixed(1)}% in the last hour. "Complete" when it stops falling (under 0.6% per hour) at drying temperature.`;
+  const bt=all.slice(-576),rate=(bt[0].b-bt[bt.length-1].b)/Math.max(.1,(bt[bt.length-1].t-bt[0].t)/864e5);const days=rate>0?last.b/rate:999;
+  $('#bat').textContent=`${last.b.toFixed(0)}% · about ${days>365?'365+':days.toFixed(0)} days left`;
+  line($('#batc svg'),all,[{n:'Battery',u:'%',f:r=>r.b,c:'--ok',area:1}]);
+  const t=new Date(last.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  if(cm<3)addAlert('b','Condensation risk: air is within 3 °C of its dew point',t);
+  if(last.rh>FIL.PETG.lim&&st.dev!=='Dryer')addAlert('','Humidity above PETG limit in '+st.dev,t);
+  if(rh3>5)addAlert('','Humidity rose '+rh3.toFixed(0)+'% in 3 h in '+st.dev+': seal your spools',t);
+  if(done&&D['Dryer'])addAlert('o','Dryer: drying complete',t);
+  SP.forEach(([n,ty,d,days])=>{if(wet(ty,d,days)>70)addAlert('b',`${n} wetness ${wet(ty,d,days).toFixed(0)}%: dry before next print`,t)});
+  $('#alerts').innerHTML=alerts.map(a=>`<li class="${a.cls}"><time>${esc(a.t)}</time>${esc(a.msg)}</li>`).join('')||'<li class="o">No alerts</li>';
+  const bad=Object.entries(FIL).filter(([f,o])=>last.rh>o.lim);
+  $('#title').textContent=st.dev==='Dryer'?(done?'Dryer finished: filament is dry':'Dryer running: humidity still falling'):
+    last.rh>lim?`${st.dev} air at ${last.rh.toFixed(0)}% is too humid for ${st.fil}: dry before printing`:`${st.dev} air at ${last.rh.toFixed(0)}% is safe for ${st.fil}`;
+  $('#subt').textContent=`Last reading ${t} · ${bad.length?bad.map(b=>b[0]).join(', ')+' above limit':'all filaments OK'} · dew point ${dew(last.T,last.rh).toFixed(1)} °C`}
+// ---------- live loop
+let next=Date.now()+5000;
+function load(){google.script.run.withSuccessHandler(rows=>{const G={};(rows||[]).sort((a,b)=>a.t-b.t).forEach(r=>{(G[r.dev]=G[r.dev]||[]).push({t:r.t,T:+r.T,rh:+r.rh,b:+r.b||0})});
+    Object.keys(D).forEach(k=>delete D[k]);Object.assign(D,G);devChips();
+    const lastT=Math.max(...Object.values(G).map(a=>a[a.length-1].t),0);next=Math.max(Date.now()+60000,lastT+STEP+30000);
+    $('#srcnote').textContent=`Live from your Google Sheet: ${rows.length} readings, last at ${lastT?new Date(lastT).toLocaleString():'–'}.`;render()})
+  .withFailureHandler(e=>{$('#srcnote').textContent='Could not read the sheet: '+e.message;next=Date.now()+60000}).getData(7)}
+setInterval(()=>{const s=Math.max(0,Math.round((next-Date.now())/1000));$('#nx').textContent=`Next reading in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  if(Date.now()>=next){if(LIVE){next=Date.now()+60000;load()}else{next=Date.now()+5000;const t=D.Room[D.Room.length-1].t+STEP;DEVS.forEach(d=>{D[d].push(gen(d,tick,t));D[d].shift()});tick++;render()}}},1000);
+if(LIVE){$('#title').textContent='Loading your readings…';load()}else render();
+}
+</script>
+</body>
+</html>
