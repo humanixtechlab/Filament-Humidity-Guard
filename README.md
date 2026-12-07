@@ -187,6 +187,7 @@ Everything you need to print the exact case in the photos, **free to download an
 | Side strips | Black | [`TopStrip_Black.stl`](case/v4/TopStrip_Black.stl), [`BottomStrip_Black.stl`](case/v4/BottomStrip_Black.stl) |
 | Logo and code inlays | Black | [`BoltInlay_Black.stl`](case/v4/BoltInlay_Black.stl), [`ProgInlay_Slash_Black.stl`](case/v4/ProgInlay_Slash_Black.stl), [`ProgInlay_ChevronLeft_v2.stl`](case/v4/ProgInlay_ChevronLeft_v2.stl), [`ProgInlay_ChevronRight_v2.stl`](case/v4/ProgInlay_ChevronRight_v2.stl) |
 | **Editable CAD (STEP)** | | [`FilamentHumidityGuard_Case_v4.step`](case/v4/FilamentHumidityGuard_Case_v4.step) |
+| **Fusion 360 file (F3D)** | | [`FilamentHumidityGuard_Case_v4_Fusion.f3d`](case/v4/FilamentHumidityGuard_Case_v4_Fusion.f3d) |
 | Bambu Studio project | | [`Shell_White.3mf`](case/v4/Shell_White.3mf) |
 
 Print settings: 0.08 mm layers, 3 walls, PLA+. Full print notes are in [`case/README.md`](case/README.md).
