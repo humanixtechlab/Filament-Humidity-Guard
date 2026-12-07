@@ -22,6 +22,7 @@
   <a href="#-gallery">Gallery</a> •
   <a href="#-how-it-works">How it works</a> •
   <a href="#-hardware">Hardware</a> •
+  <a href="#-3d-printable-case-final-cad-files">3D files</a> •
   <a href="#-build-it">Build it</a> •
   <a href="#-live-dashboard">Dashboard</a> •
   <a href="#-repository-layout">Files</a>
@@ -168,6 +169,27 @@ flowchart LR
 > If you use a 128 × 64 panel and the text looks stretched, change that line to `oled(128, 64, …)`.
 
 More detail, design notes and the code that draws these diagrams are in [`hardware/`](hardware/).
+
+## 🧊 3D-printable case: final CAD files
+
+<p align="center">
+  <img src="assets/cad_v4_render.jpg" width="60%" alt="Final v4 case CAD model">
+</p>
+
+Everything you need to print the exact case in the photos, **free to download and use**. Click any `.stl` to spin it in 3D right here on GitHub.
+
+| Part | Colour | File |
+|---|---|---|
+| Shell | White | [`Shell_White_v4.stl`](case/v4/Shell_White_v4.stl) |
+| Front panel (raised text and logo) | Black, white text | [`FrontPlate_FINAL_Text1mm_Posts48.stl`](case/v4/FrontPlate_FINAL_Text1mm_Posts48.stl) |
+| Button cap | White | [`ButtonCap_FaceDown_HQ.stl`](case/v4/ButtonCap_FaceDown_HQ.stl) |
+| Button retainer | White | [`ButtonRetainer_White.stl`](case/v4/ButtonRetainer_White.stl) |
+| Side strips | Black | [`TopStrip_Black.stl`](case/v4/TopStrip_Black.stl), [`BottomStrip_Black.stl`](case/v4/BottomStrip_Black.stl) |
+| Logo and code inlays | Black | [`BoltInlay_Black.stl`](case/v4/BoltInlay_Black.stl), [`ProgInlay_Slash_Black.stl`](case/v4/ProgInlay_Slash_Black.stl), [`ProgInlay_ChevronLeft_v2.stl`](case/v4/ProgInlay_ChevronLeft_v2.stl), [`ProgInlay_ChevronRight_v2.stl`](case/v4/ProgInlay_ChevronRight_v2.stl) |
+| **Editable CAD (STEP)** | | [`FilamentHumidityGuard_Case_v4.step`](case/v4/FilamentHumidityGuard_Case_v4.step) |
+| Bambu Studio project | | [`Shell_White.3mf`](case/v4/Shell_White.3mf) |
+
+Print settings: 0.08 mm layers, 3 walls, PLA+. Full print notes are in [`case/README.md`](case/README.md).
 
 ## 🔧 Build it
 
