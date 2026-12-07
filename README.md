@@ -54,32 +54,44 @@ Most people guess. This device **measures** the air your spools live in and give
 
 ## 📸 Gallery
 
+One photo for each stage of the project.
+
 <table>
   <tr>
-    <td width="50%"><img src="assets/product_front_dry_it.jpg" alt="DRY IT verdict"></td>
-    <td width="50%"><img src="assets/product_dew_point.jpg" alt="Dew point screen"></td>
+    <td width="50%"><img src="assets/product_front_dry_it.jpg" alt="Finished device with DRY IT verdict"></td>
+    <td width="50%"><img src="assets/product_usb_c.jpg" alt="USB-C charging port"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Filament verdict:</b> PETG at this humidity → <code>DRY IT</code></sub></td>
-    <td align="center"><sub><b>Dew point</b> calculated on the device</sub></td>
-  </tr>
-  <tr>
-    <td><img src="assets/product_usb_c.jpg" alt="USB-C charging port"></td>
-    <td><img src="assets/product_side.jpg" alt="Side view"></td>
-  </tr>
-  <tr>
+    <td align="center"><sub><b>Finished product:</b> PETG at this humidity → <code>DRY IT</code></sub></td>
     <td align="center"><sub><b>USB-C</b> charging on the side</sub></td>
-    <td align="center"><sub>Side vents let room air reach the sensor</sub></td>
   </tr>
   <tr>
     <td><img src="assets/product_setup.jpg" alt="Wi-Fi setup mode"></td>
-    <td><img src="assets/oled_closeup.jpg" alt="OLED close-up"></td>
+    <td><img src="assets/assembly_2_modules_into_case.jpg" alt="Inside the case"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Setup mode:</b> join <code>FHG-Setup</code> from your phone</sub></td>
-    <td align="center"><sub>OLED close-up</sub></td>
+    <td align="center"><sub><b>Inside the case:</b> ESP32-C3, TP4056, 14500 cell and OLED</sub></td>
+  </tr>
+  <tr>
+    <td><img src="assets/build_3_soldering.jpg" alt="Soldering the electronics"></td>
+    <td><img src="assets/assembly_4_front_panel_fit.jpg" alt="Fitting the front panel"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Making:</b> soldering the modules</sub></td>
+    <td align="center"><sub><b>Assembly:</b> the black front panel fits on last</sub></td>
+  </tr>
+  <tr>
+    <td><img src="assets/coding_arduino_upload.jpg" alt="Arduino IDE upload"></td>
+    <td><img src="assets/dashboard.jpg" alt="Live web dashboard"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Code:</b> firmware uploaded from Arduino IDE</sub></td>
+    <td align="center"><sub><b>Web UI:</b> KPIs, history graph and filament gauge</sub></td>
   </tr>
 </table>
+
+Circuit diagrams are in [Hardware](#-hardware).
 
 ## 🔬 How it works
 
@@ -151,21 +163,6 @@ More detail, design notes and the code that draws these diagrams are in [`hardwa
 
 ## 🔧 Build it
 
-<table>
-  <tr>
-    <td width="25%"><img src="assets/build_1_dht22.jpg" alt="DHT22 sensor"></td>
-    <td width="25%"><img src="assets/build_2_oled_wiring.jpg" alt="OLED wiring"></td>
-    <td width="25%"><img src="assets/build_3_soldering.jpg" alt="Soldering"></td>
-    <td width="25%"><img src="assets/build_4_modules_joined.jpg" alt="Modules joined"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>1 · DHT22 sensor</sub></td>
-    <td align="center"><sub>2 · OLED wiring</sub></td>
-    <td align="center"><sub>3 · Battery + charger</sub></td>
-    <td align="center"><sub>4 · Everything joined</sub></td>
-  </tr>
-</table>
-
 ### 1 · Solder the electronics
 Follow the wiring diagram and pin map above. Keep wires short so everything fits the case.
 
@@ -190,7 +187,7 @@ Hold the button **5 s** → on your phone join **`FHG-Setup`** → open `192.168
 The first readings appear on the dashboard within 30 minutes.
 
 ### 5 · Print the case
-STL / STEP files are in [`case/`](case/).
+STL and STEP files are in [`case/`](case/). Free to download, print and remix.
 
 ## 📊 Live dashboard
 
@@ -200,12 +197,6 @@ STL / STEP files are in [`case/`](case/).
 
 One link does two jobs: the device **posts** readings to it, and anyone who **opens** it in a browser sees the dashboard.
 You get a plain-English verdict, six KPI cards with sparklines, a humidity / temperature / dew-point graph (6 h · 24 h · 7 d), a gauge against your filament's limit, condensation alerts, and support for several devices (Room, Dry box, Dryer…).
-
-<details>
-<summary><b>🖱️ Hover the graph for exact values</b></summary>
-<br>
-<img src="assets/dashboard_hover.jpg" alt="Dashboard tooltip" width="100%">
-</details>
 
 ## 🎛️ Using it
 
@@ -223,7 +214,8 @@ Filament-Humidity-Guard/
 ├── firmware/FilamentHumidityGuard/   Arduino sketch (ESP32-C3), v1.4
 ├── web/                              Google Apps Script backend (Code.gs) + dashboard (Index.html)
 ├── hardware/                         Schematic, wiring diagram, BOM, design notes
-├── case/                             3D-printable case (STL + STEP)
+├── case/                             3D-printable case (STL + STEP, free to download)
+├── SUPPORT.md                        Help, quick fixes, where to ask
 ├── docs/                             Step-by-step setup guide
 └── assets/                           Photos and images used in this README
 ```
@@ -239,6 +231,15 @@ Filament-Humidity-Guard/
 - [ ] Measured battery-life results
 - [ ] Filament weight-gain experiment (how much water a spool really absorbs)
 - [ ] Support for more sensors (SHT4x)
+
+## 🆘 Help and support
+
+Stuck or found a bug? You are not alone.
+
+- 🐛 [Open an issue](../../issues/new/choose) for bugs, build problems or questions
+- 💬 Ask in [Discussions](../../discussions) or on the YouTube video comments
+- 📖 Start with [`docs/SETUP.md`](docs/SETUP.md); most problems are covered in [`SUPPORT.md`](SUPPORT.md)
+- 📷 Include your photos, a screenshot of the Serial Monitor and your firmware version
 
 ## 🤝 Contributing
 
