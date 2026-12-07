@@ -89,6 +89,14 @@ One photo for each stage of the project.
     <td align="center"><sub><b>Code:</b> firmware uploaded from Arduino IDE</sub></td>
     <td align="center"><sub><b>Web UI:</b> KPIs, history graph and filament gauge</sub></td>
   </tr>
+  <tr>
+    <td><img src="hardware/FHG_Wiring_Diagram.png" alt="Wiring diagram"></td>
+    <td align="center"><img src="assets/mobile_setup_portal.jpg" width="38%" alt="Phone setup page"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Circuit:</b> wiring diagram (5V and 3.3V kept separate)</sub></td>
+    <td align="center"><sub><b>Mobile:</b> Wi-Fi setup page on your phone (secrets blurred)</sub></td>
+  </tr>
 </table>
 
 Circuit diagrams are in [Hardware](#-hardware).
@@ -187,7 +195,7 @@ Hold the button **5 s** → on your phone join **`FHG-Setup`** → open `192.168
 The first readings appear on the dashboard within 30 minutes.
 
 ### 5 · Print the case
-STL and STEP files are in [`case/`](case/). Free to download, print and remix.
+STL files are in [`case/v4/`](case/v4/) (final), plus the earlier v3 STL and STEP in [`case/v3/`](case/v3/). Free to download, print and remix.
 
 ## 📊 Live dashboard
 
